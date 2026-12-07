@@ -1,5 +1,5 @@
 // Plans. Stripe charges the money; these prices are only shown on the site.
-// Basic = overall Top 5 per marketplace. Add-on = category Top 5, deeper charts,
+// Basic = overall Top 10 per marketplace. Add-on = category Top 10, deeper charts,
 // profit-on-bulk-buys calculator. Add-on price is not decided yet (null).
 export const PLANS = {
   basic: {
@@ -27,9 +27,9 @@ export const TRIAL_PLAN = 'basic_addon';
 
 // --- Product data -------------------------------------------------------------
 // How many products each list shows, and how many we fetch per list
-// (a few extra, so the Top 5 still fills up if some items are incomplete).
-export const TOP_N = 5;
-export const FETCH_N = 10;
+// (a few extra, so the Top 10 still fills up if some items are incomplete).
+export const TOP_N = 10;
+export const FETCH_N = 15;
 export const REFRESH_INTERVAL_HOURS = 48;
 // A run still "running" after this long is treated as crashed.
 export const REFRESH_STALE_MINUTES = 90;

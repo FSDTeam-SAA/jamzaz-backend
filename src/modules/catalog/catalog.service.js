@@ -76,7 +76,7 @@ export async function getTopList({ marketplace, category = ALL_CATEGORIES, userI
   };
 }
 
-/** The overall Top 5 of every marketplace (dashboard home + Top 1 comparison). */
+/** The overall Top 10 of every marketplace (dashboard home + Top 1 comparison). */
 export async function getOverview({ userId }) {
   const rankings = await Ranking.find({ category: ALL_CATEGORIES, marketplace: { $in: MARKETPLACE_IDS } }).lean();
   const byMarketplace = new Map(rankings.map((r) => [r.marketplace, r]));

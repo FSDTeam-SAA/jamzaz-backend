@@ -114,14 +114,14 @@ export function plansFor(user) {
       id: 'basic',
       label: PLANS.basic.label,
       prices: PLANS.basic.prices,
-      features: ['Top 5 overall on Amazon, eBay and Walmart', 'Top 1 comparison across platforms', '3D charts for every list', 'Fresh data every 48 hours'],
+      features: ['Top 10 overall on Amazon, eBay and Walmart', 'Top 1 comparison across platforms', '3D charts for every list', 'Fresh data every 48 hours'],
       links: { monthly: withUser(env.STRIPE_LINK_BASIC_MONTHLY, user), annual: withUser(env.STRIPE_LINK_BASIC_ANNUAL, user) },
     },
     {
       id: 'basic_addon',
       label: PLANS.basic_addon.label,
       prices: PLANS.basic_addon.prices,
-      features: ['Everything in Basic', 'Top 5 for every category', 'Deeper charts and price history', 'Profit on bulk buys calculator'],
+      features: ['Everything in Basic', 'Top 10 for every category', 'Deeper charts and price history', 'Profit on bulk buys calculator'],
       links: { monthly: withUser(env.STRIPE_LINK_ADDON_MONTHLY, user), annual: withUser(env.STRIPE_LINK_ADDON_ANNUAL, user) },
     },
   ];
@@ -143,7 +143,7 @@ export async function requireAccess(req, _res, next) {
 /** Category lists are part of the Add-on. */
 export function requireCategoryAccess(req) {
   if (!req.access?.categoryAccess) {
-    throw ApiError.forbidden('Category Top 5 lists are part of the Basic + Add-on plan.', {
+    throw ApiError.forbidden('Category Top 10 lists are part of the Basic + Add-on plan.', {
       code: 'PLAN_UPGRADE_REQUIRED',
     });
   }

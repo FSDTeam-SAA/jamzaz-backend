@@ -47,6 +47,12 @@ const schema = z
     // job runs "npm run refresh" instead.
     REFRESH_SCHEDULER: z.stringbool().default(true),
 
+    // --- Realtime ---------------------------------------------------------------
+    // true when more than one API server runs (AWS Auto Scaling): Socket.IO
+    // notices then reach users on every server, through MongoDB. Needs a replica
+    // set (MongoDB Atlas is one), so keep it false for a local standalone MongoDB.
+    REALTIME_MONGO_ADAPTER: z.stringbool().default(false),
+
     // --- Stripe (payment links + webhook) -------------------------------------
     // Signing secret of the webhook endpoint (whsec_...), from Stripe → Developers → Webhooks.
     STRIPE_WEBHOOK_SECRET: z.string().optional(),

@@ -5,6 +5,7 @@ import { after, before, beforeEach, describe, test } from 'node:test';
 import request from 'supertest';
 
 import { createUser, lastOtpFor, resetDatabase, startTestServer, stopTestServer } from './helpers/setup.js';
+import { TOP_N } from '../src/config/constants.js';
 import { Category } from '../src/models/Category.js';
 import { Payment } from '../src/models/Payment.js';
 import { Ranking } from '../src/models/Ranking.js';
@@ -37,14 +38,14 @@ async function agentFor(email, { role = 'user', subscription } = {}) {
 }
 
 describe('48-hour refresh', () => {
-  test('builds category and overall Top 5 lists for every marketplace', async () => {
+  test('builds category and overall Top 10 lists for every marketplace', async () => {
     const run = await runRefresh({ trigger: 'script', providerName: 'demo' });
     assert.equal(run.status, 'success');
 
     const lists = await Ranking.find().lean();
     // 3 marketplaces × (2 categories + overall)
     assert.equal(lists.length, 9);
-    for (const list of lists) assert.equal(list.items.length, 5);
+    for (const list of lists) assert.equal(list.items.length, TOP_N);
   });
 
   test('only one refresh at a time', async () => {
@@ -73,7 +74,7 @@ describe('catalog access', () => {
 
     const cat = await agent.get('/api/catalog/top?marketplace=amazon&category=electronics');
     assert.equal(cat.status, 200);
-    assert.equal(cat.body.data.items.length, 5);
+    assert.equal(cat.body.data.items.length, TOP_N);
     assert.ok(cat.body.data.items[0].history.length >= 1);
   });
 

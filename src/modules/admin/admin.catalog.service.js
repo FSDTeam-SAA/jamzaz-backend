@@ -72,7 +72,7 @@ export async function updateCategory(admin, id, { name, active }) {
       Product.updateMany({ category: category.name }, { $set: { category: name } }),
       Product.updateMany({ 'adminOverrides.category': category.name }, { $set: { 'adminOverrides.category': name } }),
     ]);
-    // The slug stays the same so existing Top 5 lists keep working.
+    // The slug stays the same so existing Top 10 lists keep working.
     category.name = name;
   }
   if (typeof active === 'boolean') category.active = active;

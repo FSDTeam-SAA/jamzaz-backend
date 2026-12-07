@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { MARKETPLACE_IDS } from '../config/constants.js';
 
 /**
- * The current Top 5 of one list: a marketplace + a category (or "all").
+ * The current Top 10 of one list: a marketplace + a category (or "all").
  * Rewritten by every refresh run, so reads are a single document.
  */
 const rankingSchema = new mongoose.Schema(

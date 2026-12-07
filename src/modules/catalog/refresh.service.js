@@ -1,7 +1,7 @@
 /**
  * The 48-hour refresh: for every marketplace × active category, fetch the best
  * sellers from the provider, save products and a snapshot, score them, and
- * rewrite the Top 5 lists. Also builds the overall ("all categories") Top 5.
+ * rewrite the Top 10 lists. Also builds the overall ("all categories") Top 10.
  */
 import {
   ALL_CATEGORIES,
@@ -154,7 +154,7 @@ export async function runRefresh({ trigger, triggeredBy, providerName, at } = {}
             entries.push(await saveProduct({ item, marketplace, category, run, takenAt, maxEstSales }));
           }
 
-          // Category Top 5 = the marketplace's own best-seller order.
+          // Category Top 10 = the marketplace's own best-seller order.
           const top = entries.sort((a, b) => a.rank - b.rank).slice(0, TOP_N);
           await Ranking.findOneAndUpdate(
             { marketplace, category: category.slug },
@@ -175,7 +175,7 @@ export async function runRefresh({ trigger, triggeredBy, providerName, at } = {}
         }
       }
 
-      // Overall Top 5: ranks from different categories are not comparable,
+      // Overall Top 10: ranks from different categories are not comparable,
       // so the overall list is ordered by trend score.
       if (seen.size > 0) {
         const overall = [...seen.values()].sort((a, b) => b.trendScore - a.trendScore).slice(0, TOP_N);

@@ -54,12 +54,12 @@ export const DEFAULT_CONTENT = {
       title: 'Who',
       highlight: 'We Are',
       paragraphs: [
-        'TrendBurst is your number 1 e-commerce comparison site. We show the Top 5 best-selling products on Amazon, eBay and Walmart.',
+        'TrendBurst is your number 1 e-commerce comparison site. We show the Top 10 best-selling products on Amazon, eBay and Walmart.',
         'Our goal is to help businesses track performance, monitor pricing patterns, and understand market dynamics so they can make informed, data-driven decisions and stay ahead in competitive online markets.',
       ],
       stats: [
         { value: '3', label: 'Marketplaces' },
-        { value: 'Top 5', label: 'Per Marketplace' },
+        { value: 'Top 10', label: 'Per Marketplace' },
         { value: '3 Days', label: 'Free Trial' },
         { value: '48H', label: 'Refresh Rate' },
       ],
@@ -116,7 +116,7 @@ export const DEFAULT_CONTENT = {
       {
         question: 'What does TrendBurst do?',
         answer:
-          'TrendBurst shows you the Top 5 best-selling and trending products on Amazon, eBay and Walmart. Each marketplace has its own page with easy 3D charts (pie, bar and line) and the Top 5 product cards. You can also compare the Top 1 product on every platform.',
+          'TrendBurst shows you the Top 10 best-selling and trending products on Amazon, eBay and Walmart. Each marketplace has its own page with easy 3D charts (pie, bar and line) and the Top 10 product cards. You can also compare the Top 1 product on every platform.',
       },
       { question: 'Which marketplaces are supported?', answer: 'Three marketplaces: Amazon, eBay and Walmart.' },
       { question: 'How often is the data updated?', answer: 'The data refreshes on its own every 48 hours.' },
@@ -127,7 +127,7 @@ export const DEFAULT_CONTENT = {
       {
         question: 'How much does it cost?',
         answer:
-          'Every new account gets a 3-day free trial with full access. After that you need a plan. Basic is £9.99 a month or £99 a year and shows the overall Top 5 on each marketplace. Basic + Add-on gives you everything in Basic, plus the Top 5 for each category, deeper charts and a profit calculator for bulk buys. The add-on price is coming soon.',
+          'Every new account gets a 3-day free trial with full access. After that you need a plan. Basic is £9.99 a month or £99 a year and shows the overall Top 10 on each marketplace. Basic + Add-on gives you everything in Basic, plus the Top 10 for each category, deeper charts and a profit calculator for bulk buys. The add-on price is coming soon.',
       },
       {
         question: 'Is there a free plan?',

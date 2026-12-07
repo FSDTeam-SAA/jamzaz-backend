@@ -9,12 +9,15 @@
  * Who receives what:
  *   - room `user:<id>`  the user's own changes (saved products, plan, activity)
  *   - room `admins`     everything the admin dashboard shows
- *   - room `members`    every logged-in user (new Top 5 lists)
+ *   - room `members`    every logged-in user (new Top 10 lists)
  *
  * Only logged-in users connect: the browser sends the same access-token cookie
- * as for API calls. With more than one API server, add the Redis adapter
- * (@socket.io/redis-adapter) so rooms span all servers.
+ * as for API calls. With more than one API server (AWS Auto Scaling), set
+ * REALTIME_MONGO_ADAPTER=true: notices then pass through MongoDB, so a refresh
+ * on one server still reaches users connected to the others. No Redis needed.
  */
+import { createAdapter } from '@socket.io/mongo-adapter';
+import mongoose from 'mongoose';
 import { Server } from 'socket.io';
 
 import { env } from '../config/env.js';
@@ -46,6 +49,8 @@ export function initRealtime(httpServer) {
     connectionStateRecovery: { maxDisconnectionDuration: 2 * 60 * 1000 },
   });
 
+  if (env.REALTIME_MONGO_ADAPTER) useMongoAdapter(io);
+
   io.use(async (socket, next) => {
     try {
       const token = readCookie(socket.handshake.headers.cookie, ACCESS_COOKIE) ?? socket.handshake.auth?.token ?? null;
@@ -67,6 +72,20 @@ export function initRealtime(httpServer) {
   });
 
   return io;
+}
+
+// Notices are kept for an hour, long enough for connection-state recovery,
+// then MongoDB deletes them on its own (TTL index).
+const ADAPTER_COLLECTION = 'socket_io_events';
+const ADAPTER_TTL_SECONDS = 60 * 60;
+
+function useMongoAdapter(server) {
+  const collection = mongoose.connection.db.collection(ADAPTER_COLLECTION);
+  collection
+    .createIndex({ createdAt: 1 }, { expireAfterSeconds: ADAPTER_TTL_SECONDS })
+    .catch((error) => console.error('[realtime] could not create the adapter TTL index:', error.message));
+  server.adapter(createAdapter(collection, { addCreatedAtField: true }));
+  console.info('[realtime] MongoDB adapter on: notices reach every API server');
 }
 
 export function closeRealtime() {
@@ -137,7 +156,7 @@ export function notifyActivity(entry) {
     notify.user(userId, ['me'], action);
     notify.disconnectUser(userId);
   }
-  // New Top 5 lists, or an admin renamed / moved a product.
+  // New Top 10 lists, or an admin renamed / moved a product.
   if ((action === 'data_refreshed' && entry.meta?.status !== 'failed') || action === 'product_updated') {
     notify.everyone(['catalog'], action);
   }
