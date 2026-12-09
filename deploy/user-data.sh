@@ -11,7 +11,7 @@
 # the parameters. See DEPLOY.md. Fill in the two values below first.
 set -euo pipefail
 
-ARTIFACT_BUCKET="trendburst-releases-281375956047"
+ARTIFACT_BUCKET="CHANGE_ME_artifact_bucket"   # e.g. trendburst-releases-281375956047
 PARAM_PATH="/trendburst/prod/"
 APP_DIR="/opt/trendburst"
 APP_USER="trendburst"

@@ -5,7 +5,7 @@ export const PLANS = {
   basic: {
     label: 'Basic',
     categoryAccess: false,
-    prices: { monthly: 999, annual: 8900 }, // pence
+    prices: { monthly: 999, annual: 9900 }, // pence
   },
   basic_addon: {
     label: 'Basic + Add-on',

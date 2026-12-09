@@ -80,7 +80,7 @@ const NAMES = [
 
 // Placeholder amounts in pence — real prices come from Stripe later.
 const DEMO_AMOUNTS = {
-  basic: { monthly: 999, annual: 8900 },
+  basic: { monthly: 999, annual: 9900 },
   basic_addon: { monthly: 1499, annual: 14990 },
 };
 
