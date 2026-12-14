@@ -2,11 +2,10 @@
  * Product-data providers.
  *
  * A provider turns "marketplace + category" into a ranked list of products.
- * The refresh job only talks to this interface, so plugging in the client's
- * real API (Rainforest, RapidAPI, etc.) means adding one file here and setting
- * DATA_PROVIDER in .env. Nothing else changes.
+ * The refresh job only talks to this interface.
  *
  *   provider.name                       string
+ *   provider.marketplaces?              marketplaces it can serve (none = all)
  *   provider.fetchList({ marketplace, category, limit })
  *     marketplace  'amazon' | 'ebay' | 'walmart'
  *     category     { name, slug }
@@ -21,20 +20,72 @@
  *       rank         number   (1 = best seller in this list)
  *       rating?      number   (0–5)
  *       reviewCount? number
- *       estSales?    number   (estimated monthly sales, if the API has it)
+ *       estSales?    number   (sales signal, if the API has one)
  *     }>>
+ *
+ * DATA_PROVIDER in .env picks the provider:
+ *   demo                                        fake data everywhere
+ *   ebay:ebay,walmart:bluecart,amazon:rainforest per marketplace; a marketplace
+ *                                                left out uses demo
  */
+import { MARKETPLACE_IDS } from '../../../config/constants.js';
 import { env } from '../../../config/env.js';
+import { blueCartProvider } from './bluecart.js';
 import { demoProvider } from './demo.js';
+import { ebayProvider } from './ebay.js';
+import { rainforestProvider } from './rainforest.js';
 
-const providers = {
+export const providers = {
   demo: demoProvider,
+  ebay: ebayProvider,
+  bluecart: blueCartProvider,
+  rainforest: rainforestProvider,
 };
 
-export function getProvider(name = env.DATA_PROVIDER) {
-  const provider = providers[name];
-  if (!provider) {
-    throw new Error(`Unknown DATA_PROVIDER "${name}". Available: ${Object.keys(providers).join(', ')}`);
+/** "ebay:ebay,walmart:bluecart" → { amazon: 'demo', ebay: 'ebay', walmart: 'bluecart' }. Throws on mistakes. */
+export function resolveProviderPlan(setting = env.DATA_PROVIDER) {
+  const text = String(setting ?? '').trim() || 'demo';
+  const plan = Object.fromEntries(MARKETPLACE_IDS.map((id) => [id, 'demo']));
+
+  if (!text.includes(':')) {
+    for (const id of MARKETPLACE_IDS) plan[id] = text;
+  } else {
+    for (const pair of text.split(',')) {
+      if (!pair.trim()) continue;
+      const [marketplace, name] = pair.split(':').map((part) => part?.trim());
+      if (!MARKETPLACE_IDS.includes(marketplace)) {
+        throw new Error(`DATA_PROVIDER: unknown marketplace "${marketplace}". Use ${MARKETPLACE_IDS.join(', ')}.`);
+      }
+      plan[marketplace] = name;
+    }
   }
-  return provider;
+
+  for (const [marketplace, name] of Object.entries(plan)) {
+    const provider = providers[name];
+    if (!provider) {
+      throw new Error(`Unknown DATA_PROVIDER "${name}". Available: ${Object.keys(providers).join(', ')}`);
+    }
+    if (provider.marketplaces && !provider.marketplaces.includes(marketplace)) {
+      throw new Error(`DATA_PROVIDER: "${name}" only serves ${provider.marketplaces.join(', ')}, not ${marketplace}.`);
+    }
+  }
+  return plan;
+}
+
+/** Text for logs and the admin page, e.g. "amazon:demo, ebay:ebay, walmart:bluecart" or just "demo". */
+export function describePlan(plan) {
+  const names = new Set(Object.values(plan));
+  if (names.size === 1) return [...names][0];
+  return Object.entries(plan).map(([marketplace, name]) => `${marketplace}:${name}`).join(', ');
+}
+
+export function getProvider(setting = env.DATA_PROVIDER) {
+  const plan = resolveProviderPlan(setting);
+  const names = new Set(Object.values(plan));
+  if (names.size === 1) return providers[[...names][0]];
+
+  return {
+    name: describePlan(plan),
+    fetchList: (options) => providers[plan[options.marketplace]].fetchList(options),
+  };
 }

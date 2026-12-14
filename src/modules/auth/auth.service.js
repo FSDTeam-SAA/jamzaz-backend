@@ -45,7 +45,11 @@ export async function createSession(user, meta = {}) {
 }
 
 export async function revokeAllSessions(userId) {
-  await RefreshToken.updateMany({ user: userId, revokedAt: null }, { revokedAt: new Date() });
+  // Also ends tokens still inside the rotation grace period, so none of them can be replayed.
+  await RefreshToken.updateMany(
+    { user: userId, $or: [{ revokedAt: null }, { revokedReason: 'rotated' }] },
+    { revokedAt: new Date(), revokedReason: 'ended' },
+  );
 }
 
 const sessionExpired = () =>
@@ -60,14 +64,19 @@ export async function refreshSession(rawToken, meta) {
 
   if (record.revokedAt) {
     const sinceRevoked = Date.now() - record.revokedAt.getTime();
-    if (sinceRevoked > REFRESH_REUSE_GRACE_MS) {
+    // Only a token that was just rotated gets the grace period. A token ended by
+    // logout or by reuse detection never works again.
+    if (record.revokedReason !== 'rotated' || sinceRevoked > REFRESH_REUSE_GRACE_MS) {
       // An old token came back: it was probably stolen. End every session of this user.
       await revokeAllSessions(record.user);
       throw sessionExpired();
     }
   } else {
     // If a parallel refresh claims it first, that is fine: we are inside the grace period.
-    await RefreshToken.updateOne({ _id: record._id, revokedAt: null }, { revokedAt: new Date() });
+    await RefreshToken.updateOne(
+      { _id: record._id, revokedAt: null },
+      { revokedAt: new Date(), revokedReason: 'rotated' },
+    );
   }
 
   const user = await User.findById(record.user);
@@ -81,7 +90,10 @@ export async function refreshSession(rawToken, meta) {
 
 export async function endSession(rawToken) {
   if (!rawToken) return;
-  await RefreshToken.updateOne({ tokenHash: hashToken(rawToken), revokedAt: null }, { revokedAt: new Date() });
+  await RefreshToken.updateOne(
+    { tokenHash: hashToken(rawToken), $or: [{ revokedAt: null }, { revokedReason: 'rotated' }] },
+    { revokedAt: new Date(), revokedReason: 'ended' },
+  );
 }
 
 // ---------------------------------------------------------------------------

@@ -4,19 +4,22 @@ import { Category, slugify, toPublicCategory } from '../../models/Category.js';
 import { Product } from '../../models/Product.js';
 import { RefreshRun, toPublicRun } from '../../models/RefreshRun.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { describePlan, resolveProviderPlan } from '../catalog/providers/index.js';
 import { getLastFinishedRun, getRunningRun, nextRefreshAt, runRefresh } from '../catalog/refresh.service.js';
 
 // --- Data refresh -----------------------------------------------------------------
 
 export async function getRefreshStatus() {
+  const plan = resolveProviderPlan();
   const [running, last, recent] = await Promise.all([
     getRunningRun(),
     getLastFinishedRun(),
     RefreshRun.find().sort({ startedAt: -1 }).limit(10).lean(),
   ]);
   return {
-    provider: env.DATA_PROVIDER,
-    isDemoData: env.DATA_PROVIDER === 'demo',
+    provider: describePlan(plan),
+    // True while any marketplace still shows demo data.
+    isDemoData: Object.values(plan).includes('demo'),
     schedulerOn: env.REFRESH_SCHEDULER,
     running: toPublicRun(running),
     lastSuccess: toPublicRun(last),

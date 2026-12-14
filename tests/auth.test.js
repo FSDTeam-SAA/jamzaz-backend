@@ -122,6 +122,31 @@ describe('login / refresh / logout', () => {
     const afterReplay = await request(app).post('/api/auth/refresh').set('Cookie', newRefresh);
     assert.equal(afterReplay.status, 401);
   });
+
+  test('a rotated token still works inside the grace period (parallel refresh)', async () => {
+    await createUser({ email: 'user@example.com' });
+    const login = await request(app).post('/api/auth/login').send({ email: 'user@example.com', password: 'Password123!' });
+    const oldRefresh = login.headers['set-cookie'].find((c) => c.startsWith('tb_refresh=')).split(';')[0];
+
+    const first = await request(app).post('/api/auth/refresh').set('Cookie', oldRefresh);
+    assert.equal(first.status, 200);
+    const second = await request(app).post('/api/auth/refresh').set('Cookie', oldRefresh);
+    assert.equal(second.status, 200);
+  });
+
+  test('a stolen refresh cookie stops working right after logout', async () => {
+    await createUser({ email: 'user@example.com' });
+    const login = await request(app).post('/api/auth/login').send({ email: 'user@example.com', password: 'Password123!' });
+    const cookie = login.headers['set-cookie'].find((c) => c.startsWith('tb_refresh=')).split(';')[0];
+
+    const rotated = await request(app).post('/api/auth/refresh').set('Cookie', cookie);
+    const current = rotated.headers['set-cookie'].find((c) => c.startsWith('tb_refresh=')).split(';')[0];
+    const logout = await request(app).post('/api/auth/logout').set('Cookie', current);
+    assert.equal(logout.status, 200);
+
+    // Logout revokes the token for good: no grace period, unlike a rotation.
+    assert.equal((await request(app).post('/api/auth/refresh').set('Cookie', current)).status, 401);
+  });
 });
 
 describe('forgot password → OTP → reset', () => {

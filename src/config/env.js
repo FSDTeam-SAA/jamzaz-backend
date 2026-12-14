@@ -42,7 +42,27 @@ const schema = z
 
     // --- Product data ---------------------------------------------------------
     // Which provider the 48-hour refresh uses (see src/modules/catalog/providers).
+    // "demo", or per marketplace: "ebay:ebay,walmart:bluecart,amazon:rainforest"
+    // (a marketplace left out keeps the demo data).
     DATA_PROVIDER: z.string().default('demo'),
+
+    // eBay Browse API (developer.ebay.com → Application Keys).
+    EBAY_CLIENT_ID: z.string().optional(),
+    EBAY_CLIENT_SECRET: z.string().optional(),
+    // Default: sandbox when the App ID contains "-SBX-", otherwise production.
+    EBAY_ENVIRONMENT: z.enum(['production', 'sandbox']).optional(),
+    EBAY_MARKETPLACE_ID: z.string().default('EBAY_GB'),
+    // Optional fixed eBay category ids: "electronics:293,toys-and-games:220".
+    EBAY_CATEGORY_MAP: z.string().default(''),
+
+    // BlueCart API, Walmart data (bluecartapi.com).
+    BLUECART_API_KEY: z.string().optional(),
+    BLUECART_CATEGORY_MAP: z.string().default(''),
+
+    // Rainforest API, Amazon data (rainforestapi.com).
+    RAINFOREST_API_KEY: z.string().optional(),
+    RAINFOREST_AMAZON_DOMAIN: z.string().default('amazon.co.uk'),
+    RAINFOREST_CATEGORY_MAP: z.string().default(''),
     // Run the 48-hour refresh inside the API process. Set false if a server cron
     // job runs "npm run refresh" instead.
     REFRESH_SCHEDULER: z.stringbool().default(true),
@@ -67,6 +87,22 @@ const schema = z
     STRIPE_PORTAL_URL: z.string().url().optional(),
   })
   .superRefine((value, ctx) => {
+    // A real provider without its key would only fail at the next refresh; fail at start instead.
+    const names = new Set(
+      value.DATA_PROVIDER.split(',').map((part) => part.split(':').pop().trim()).filter(Boolean),
+    );
+    const needs = {
+      ebay: ['EBAY_CLIENT_ID', 'EBAY_CLIENT_SECRET'],
+      bluecart: ['BLUECART_API_KEY'],
+      rainforest: ['RAINFOREST_API_KEY'],
+    };
+    for (const [name, keys] of Object.entries(needs)) {
+      if (!names.has(name)) continue;
+      for (const key of keys) {
+        if (!value[key]) ctx.addIssue({ code: 'custom', path: [key], message: `${key} is required when DATA_PROVIDER uses "${name}"` });
+      }
+    }
+
     if (value.NODE_ENV === 'production' && !value.SMTP_HOST) {
       ctx.addIssue({
         code: 'custom',
