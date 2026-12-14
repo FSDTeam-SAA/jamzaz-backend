@@ -69,6 +69,6 @@ process.exitCode = failed ? 1 : 0;
 function summarize(name, account) {
   if (!account) return '';
   if (name === 'ebay') return `(${account.environment}, ${account.marketplace})`;
-  const parts = [account.plan && `plan ${account.plan}`, account.credits_remaining != null && `${account.credits_remaining}/${account.credits_limit} credits left`];
+  const parts = [account.plan && `plan ${account.plan}`, account.credits_remaining != null && `${account.credits_remaining} credits left${account.credits_reset_at ? ` (resets ${account.credits_reset_at.slice(0, 10)})` : ''}`];
   return parts.filter(Boolean).length ? `(${parts.filter(Boolean).join(', ')})` : '';
 }
